@@ -1,6 +1,6 @@
 use limine::memmap;
 
-use crate::{HHDM, MEMMAP, dprintln, println};
+use crate::{HHDM, MEMMAP, dprintln};
 
 const FRAME_SIZE: usize = 4096; // 4Kib
 
@@ -78,7 +78,6 @@ pub fn dealloc_frame(addr: u64) {
 }
 
 pub fn init() {
-    dprintln!("------------------------------");
     let memory_map = MEMMAP.response().unwrap();
 
     // Print usable memory spaces
@@ -89,7 +88,6 @@ pub fn init() {
         dprintln!("[PMM] Entry base: 0x{:x}", entry.base);
         dprintln!("[PMM] Entry length: {}", entry.length);
         dprintln!("[PMM] Entry type: {}", entry.type_);
-        dprintln!("--------------------");
     }
 
     // Get highest usable memory address
@@ -157,7 +155,7 @@ pub fn init() {
         }
     }
 
-    // Set bitmap address as allocated
+    // Set bitmap address and null-pointer as allocated
     dprintln!("[PMM] Setting bitmap address as allocated");
     let bitmap_start = bitmap_phys / FRAME_SIZE as u64;
     let bitmap_end =
@@ -165,5 +163,6 @@ pub fn init() {
     for f in bitmap_start..bitmap_end {
         set_allocated(f * FRAME_SIZE as u64);
     }
+    set_allocated(0);
     dprintln!("------------------------------");
 }

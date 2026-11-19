@@ -10,10 +10,15 @@
         "hfsplus",
         "HHDM",
         "idtr",
+        "invlpg",
         "iopb",
+        "kaddr",
+        "kphys",
+        "kvirt",
         "lgdt",
         "lidt",
         "limine",
+        "MAXPAGESIZE",
         "MEMMAP",
         "mkisofs",
         "msdos",
@@ -24,8 +29,10 @@
         "outw",
         "OVMF",
         "retfq",
+        "rodata",
         "rsvd",
         "uefi",
+        "virt",
         "xorriso"
     ]
 }

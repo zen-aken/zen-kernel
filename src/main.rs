@@ -11,7 +11,7 @@ use crate::arch::x64::{gdt, idt, tss};
 use core::{arch::asm, panic::PanicInfo};
 use limine::{
     BaseRevision, RequestsEndMarker, RequestsStartMarker,
-    request::{HhdmRequest, MemmapRequest},
+    request::{ExecutableAddressRequest, HhdmRequest, MemmapRequest},
 };
 
 #[used]
@@ -29,6 +29,10 @@ pub static HHDM: HhdmRequest = HhdmRequest::new();
 #[used]
 #[unsafe(link_section = ".limine_requests")]
 pub static MEMMAP: MemmapRequest = MemmapRequest::new();
+
+#[used]
+#[unsafe(link_section = ".limine_requests")]
+pub static EXECUTABLE_ADDRESSES: ExecutableAddressRequest = ExecutableAddressRequest::new();
 
 #[used]
 #[unsafe(link_section = ".limine_requests_end")]
