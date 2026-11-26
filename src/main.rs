@@ -7,7 +7,9 @@ mod debug;
 mod drivers;
 mod memory;
 
-use crate::arch::x64::{gdt, idt, tss};
+extern crate alloc;
+
+use crate::arch::x64::cpu;
 use core::{arch::asm, panic::PanicInfo};
 use limine::{
     BaseRevision, RequestsEndMarker, RequestsStartMarker,
@@ -42,9 +44,7 @@ static END: RequestsEndMarker = RequestsEndMarker::new();
 extern "C" fn kernel() -> ! {
     assert!(BASE_REVISION.is_supported());
 
-    gdt::init();
-    idt::init();
-    tss::init();
+    cpu::init();
     memory::init();
 
     loop {

@@ -1,2 +1,2 @@
-pub mod x64;
 mod arm;
+pub mod x64;

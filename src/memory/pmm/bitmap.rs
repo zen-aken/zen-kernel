@@ -1,18 +1,19 @@
 use limine::memmap;
 
-use crate::{HHDM, MEMMAP, dprintln};
+use crate::{MEMMAP, dprintln, memory::MEMORY};
 
 const FRAME_SIZE: usize = 4096; // 4Kib
 
 static mut MEMORY_BITMAP: *mut u64 = core::ptr::null_mut();
-static mut BITMAP_LEN: usize = 0;
 static mut FRAME_COUNT: usize = 0;
 
-/**
- * @brief Checks whether a physical frame is marked as allocated.
- * @param addr Physical address of the frame (frame-aligned).
- * @return true if the frame is allocated, false if free.
- */
+/// Checks whether a physical frame is marked as allocated.
+///
+/// # Params
+/// * `addr` - Physical address of the frame (frame-aligned).
+///
+/// # Returns
+/// `true` if the frame is allocated, `false` if free.
 #[allow(dead_code)]
 fn is_allocated(addr: u64) -> bool {
     let frame = addr as usize / FRAME_SIZE;
@@ -22,11 +23,13 @@ fn is_allocated(addr: u64) -> bool {
     }
 }
 
-/**
- * @brief Marks a physical frame as allocated in the bitmap.
- * @param addr Physical address of the frame (frame-aligned).
- */
-#[allow(dead_code)]
+/// Marks a physical frame as allocated in the bitmap.
+///
+/// # Params
+/// * `addr` - Physical address of the frame (frame-aligned).
+///
+/// # Returns
+/// Nothing.
 fn set_allocated(addr: u64) {
     let frame = addr as usize / FRAME_SIZE;
     unsafe {
@@ -35,24 +38,13 @@ fn set_allocated(addr: u64) {
     }
 }
 
-/**
- * @brief Marks a physical frame as free in the bitmap.
- * @param addr Physical address of the frame (frame-aligned).
- */
-#[allow(dead_code)]
-fn set_deallocated(addr: u64) {
-    let frame = addr as usize / FRAME_SIZE;
-    unsafe {
-        let bitmap = MEMORY_BITMAP.add(frame / 64);
-        *bitmap &= !(1u64 << (frame % 64));
-    }
-}
-
-/**
- * @brief Allocates one free physical frame (first-fit scan).
- * @return Physical address of the allocated frame, or None if out of memory.
- */
-#[allow(dead_code)]
+/// Allocates one free physical frame (first-fit scan).
+///
+/// # Params
+/// None.
+///
+/// # Returns
+/// Physical address of the allocated frame, or None if out of memory.
 pub fn alloc_frame() -> Option<u64> {
     unsafe {
         for i in 0..FRAME_COUNT {
@@ -66,37 +58,34 @@ pub fn alloc_frame() -> Option<u64> {
     }
 }
 
-/**
- * @brief Frees a previously allocated physical frame.
- * @param addr Physical address returned by alloc_frame().
- * @warning Address must be below FRAME_COUNT * FRAME_SIZE, otherwise the
- *          write goes outside the bitmap.
- */
-#[allow(dead_code)]
+/// Frees a previously allocated physical frame.
+///
+/// # Params
+/// * `addr` - Physical address returned by alloc_frame().
+///
+/// # Returns
+/// Nothing.
 pub fn dealloc_frame(addr: u64) {
-    set_deallocated(addr);
+    let frame = addr as usize / FRAME_SIZE;
+    unsafe {
+        let bitmap = MEMORY_BITMAP.add(frame / 64);
+        *bitmap &= !(1u64 << (frame % 64));
+    }
 }
 
 pub fn init() {
     let memory_map = MEMMAP.response().unwrap();
 
-    // Print usable memory spaces
-    for entry in memory_map.entries() {
-        if entry.type_ != memmap::MEMMAP_USABLE {
-            continue;
-        }
-        dprintln!("[PMM] Entry base: 0x{:x}", entry.base);
-        dprintln!("[PMM] Entry length: {}", entry.length);
-        dprintln!("[PMM] Entry type: {}", entry.type_);
-    }
-
-    // Get highest usable memory address
+    // Print usable memory spaces & Get highest usable memory address
     let mut highest_end: u64 = 0;
     for entry in memory_map.entries() {
         if entry.type_ != memmap::MEMMAP_USABLE {
             continue;
         }
         highest_end = highest_end.max(entry.base + entry.length);
+        dprintln!("[PMM] Entry base: 0x{:x}", entry.base);
+        dprintln!("[PMM] Entry length: {}", entry.length);
+        dprintln!("[PMM] Entry type: {}", entry.type_);
     }
 
     // Find out frame count and bitmap length
@@ -107,27 +96,20 @@ pub fn init() {
 
     unsafe {
         FRAME_COUNT = frame_count;
-        BITMAP_LEN = bitmap_len;
     }
 
     // Set bitmap pointer address and fill whole bitmap as allocated
     let mut bitmap_phys = 0u64;
-    let hhdm = HHDM.response().unwrap();
     for entry in memory_map.entries() {
-        if entry.type_ != memmap::MEMMAP_USABLE {
-            continue;
-        }
-
-        if entry.base == 0 {
-            continue;
-        }
-
-        if (entry.length as usize) < bitmap_len * 8 {
+        if entry.type_ != memmap::MEMMAP_USABLE
+            || entry.base == 0
+            || (entry.length as usize) < bitmap_len * 8
+        {
             continue;
         }
 
         unsafe {
-            MEMORY_BITMAP = (entry.base + hhdm.offset) as *mut u64;
+            MEMORY_BITMAP = (entry.base + MEMORY.hhdm) as *mut u64;
             core::ptr::write_bytes(MEMORY_BITMAP, 0xFF, bitmap_len * 8);
         }
         bitmap_phys = entry.base;
@@ -151,7 +133,7 @@ pub fn init() {
         let start = (entry.base + 4096 - 1) / FRAME_SIZE as u64;
         let end = (entry.base + entry.length) / FRAME_SIZE as u64;
         for i in start..end {
-            set_deallocated(i * FRAME_SIZE as u64);
+            dealloc_frame(i * FRAME_SIZE as u64);
         }
     }
 
@@ -164,5 +146,4 @@ pub fn init() {
         set_allocated(f * FRAME_SIZE as u64);
     }
     set_allocated(0);
-    dprintln!("------------------------------");
 }

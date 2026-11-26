@@ -28,6 +28,7 @@
         "outl",
         "outw",
         "OVMF",
+        "Repsonse",
         "retfq",
         "rodata",
         "rsvd",

@@ -1,5 +1,7 @@
 use core::arch::asm;
 
+use crate::memory::pmm::phys_alloc;
+
 pub const PRESENT: u64 = 1 << 0;
 pub const WRITABLE: u64 = 1 << 1;
 pub const NX: u64 = 1 << 63;
@@ -8,14 +10,18 @@ const MASK: u64 = 0x000F_FFFF_FFFF_F000;
 #[repr(C, align(4096))]
 pub struct PML4(pub [u64; 512]);
 
-pub fn map(
-    phys_alloc: fn() -> Option<u64>,
-    pml4: *mut PML4,
-    hhdm: u64,
-    virt: u64,
-    phys: u64,
-    flags: u64,
-) {
+/// Maps a virtual address to physical address in page table.
+///
+/// # Params
+/// * `pml4`  - Physical address of pml4 table.
+/// * `hhdm`  - Higher half offset.
+/// * `virt`  - Virtual address to map (page-aligned).
+/// * `phys`  - Physical address of the frame (page-aligned).
+/// * `flags` - Leaf entry flag bits (`WRITABLE`, `NX`, ...). `PRESENT` is added automatically.
+///
+/// # Returns
+/// Nothing.
+pub fn map(pml4: u64, hhdm: u64, virt: u64, phys: u64, flags: u64) {
     let idx = [
         (virt >> 39) & 0x1ff,
         (virt >> 30) & 0x1ff,
@@ -23,7 +29,7 @@ pub fn map(
         (virt >> 12) & 0x1ff,
     ];
 
-    let mut table = pml4;
+    let mut table = (pml4 + hhdm) as *mut PML4;
     unsafe {
         for i in 0..3 {
             let e = &mut (*table).0[idx[i] as usize];
@@ -39,18 +45,22 @@ pub fn map(
     }
 }
 
-pub fn map_range(
-    phys_alloc: fn() -> Option<u64>,
-    pml4: *mut PML4,
-    hhdm: u64,
-    virt: u64,
-    phys: u64,
-    flags: u64,
-    size: usize,
-) {
+/// Maps a virtual address range to physical address range in page table.
+///
+/// # Params
+/// * `pml4`  - Physical address of pml4 table.
+/// * `hhdm`  - Higher half offset.
+/// * `virt`  - Virtual address to map (page-aligned).
+/// * `phys`  - Physical address of the frame (page-aligned).
+/// * `flags` - Leaf entry flag bits (`WRITABLE`, `NX`, ...).
+/// * `size`  - Range size in bytes, rounded up to a multiple of 4 KiB.
+///
+/// # Returns
+/// Nothing.
+pub fn map_range(pml4: u64, hhdm: u64, virt: u64, phys: u64, flags: u64, size: usize) {
     let pages = (size + 4095) / 4096;
     for i in 0..pages {
         let off = (i * 4096) as u64;
-        map(phys_alloc, pml4, hhdm, virt + off, phys + off, flags);
+        map(pml4, hhdm, virt + off, phys + off, flags);
     }
 }
