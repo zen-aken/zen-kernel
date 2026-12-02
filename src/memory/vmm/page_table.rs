@@ -4,6 +4,7 @@ use crate::memory::pmm::phys_alloc;
 
 pub const PRESENT: u64 = 1 << 0;
 pub const WRITABLE: u64 = 1 << 1;
+pub const USER: u64 = 1 << 2;
 pub const NX: u64 = 1 << 63;
 const MASK: u64 = 0x000F_FFFF_FFFF_F000;
 
@@ -36,9 +37,12 @@ pub fn map(pml4: u64, hhdm: u64, virt: u64, phys: u64, flags: u64) {
             if *e & PRESENT == 0 {
                 let frame = phys_alloc().unwrap();
                 core::ptr::write_bytes((hhdm + frame) as *mut u8, 0, 4096);
-                *e = frame | PRESENT | WRITABLE;
+                *e = frame | PRESENT | WRITABLE | (flags & USER);
             }
-            table = (hhdm + (*e & MASK)) as *mut PML4;
+            if flags & USER != 0 {
+                *e |= USER
+            };
+            table = (hhdm + (*e & MASK)) as *mut PML4
         }
         (*table).0[idx[3] as usize] = (phys & MASK) | flags | PRESENT;
         asm!("invlpg [{}]", in(reg) virt, options(nostack, preserves_flags));

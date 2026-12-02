@@ -1,5 +1,4 @@
-use crate::{arch::x64::cpu::read_cr2, println};
-use core::arch::asm;
+use crate::{arch::x64::cpu::read_cr2, memory::MEMORY, println};
 
 #[repr(C)]
 pub struct InterruptStackFrame {
@@ -12,11 +11,40 @@ pub struct InterruptStackFrame {
 
 pub extern "x86-interrupt" fn page_fault(stack_frame: InterruptStackFrame, error: u64) {
     let cr2 = read_cr2();
-    println!("---------- Page Fault ----------");
+
+    // Userspace addresses must be under HHDM offset otherwise pagefault is for kernel memory space
+    unsafe {
+        if cr2 < MEMORY.hhdm {
+            // kill process and return
+            println!("---------- User Page Fault ----------");
+            println!("Fault address: {:#x}", cr2);
+            println!("Error code:    {:#x}", error);
+            println!(
+                "present={} write={} user={} rsvd={} fetch={}",
+                error & 1 != 0,
+                error & 2 != 0,
+                error & 4 != 0,
+                error & 8 != 0,
+                error & 16 != 0
+            );
+            println!("RIP:   {:#x}", stack_frame.ip);
+            println!("CS:    {:#x}", stack_frame.cs);
+            println!("FLAGS: {:#x}", stack_frame.flags);
+            println!("SP:    {:#x}", stack_frame.sp);
+            println!("SS:    {:#x}", stack_frame.ss);
+
+            // for now
+            core::arch::asm!("hlt");
+            return;
+        }
+    }
+
+    // If the error is in the kernel then just write registers and halt the cpu
+    println!("---------- Kernel Page Fault ----------");
     println!("Fault address: {:#x}", cr2);
     println!("Error code:    {:#x}", error);
     println!(
-        "  present={} write={} user={} rsvd={} fetch={}",
+        "present={} write={} user={} rsvd={} fetch={}",
         error & 1 != 0,
         error & 2 != 0,
         error & 4 != 0,
@@ -29,8 +57,8 @@ pub extern "x86-interrupt" fn page_fault(stack_frame: InterruptStackFrame, error
     println!("SP:    {:#x}", stack_frame.sp);
     println!("SS:    {:#x}", stack_frame.ss);
 
-    loop {
-        unsafe { asm!("cli; hlt", options(nomem, nostack)) }
+    unsafe {
+        core::arch::asm!("cli; hlt", options(nomem, nostack));
     }
 }
 

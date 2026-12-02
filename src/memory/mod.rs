@@ -6,8 +6,8 @@ pub mod vmm;
 
 #[allow(dead_code)]
 pub struct Memory {
-    hhdm: u64,
-    kernel_pml4: u64,
+    pub hhdm: u64,
+    pub kernel_pml4: u64,
 }
 
 /// A general struct for all memory based variables

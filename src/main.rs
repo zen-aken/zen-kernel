@@ -6,6 +6,7 @@ mod arch;
 mod debug;
 mod drivers;
 mod memory;
+mod userspace;
 
 extern crate alloc;
 
@@ -46,6 +47,7 @@ extern "C" fn kernel() -> ! {
 
     cpu::init();
     memory::init();
+    userspace::run_user();
 
     loop {
         unsafe {

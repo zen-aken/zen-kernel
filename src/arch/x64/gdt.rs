@@ -87,8 +87,8 @@ fn setup_gdt_entry() {
         GDT_TABLE.entries[0] = GDT_Entry::new(0, 0, 0, 0); // Null
         GDT_TABLE.entries[1] = GDT_Entry::new(0xFFFF, 0, KERNEL_CODE, KERNEL_CODE_LIMIT_AND_FLAGS);
         GDT_TABLE.entries[2] = GDT_Entry::new(0xFFFF, 0, KERNEL_DATA, KERNEL_DATA_LIMIT_AND_FLAGS);
-        GDT_TABLE.entries[3] = GDT_Entry::new(0xFFFF, 0, USER_CODE, USER_CODE_LIMIT_AND_FLAGS);
-        GDT_TABLE.entries[4] = GDT_Entry::new(0xFFFF, 0, USER_DATA, USER_DATA_LIMIT_AND_FLAGS);
+        GDT_TABLE.entries[3] = GDT_Entry::new(0xFFFF, 0, USER_DATA, USER_DATA_LIMIT_AND_FLAGS);
+        GDT_TABLE.entries[4] = GDT_Entry::new(0xFFFF, 0, USER_CODE, USER_CODE_LIMIT_AND_FLAGS);
         GDT_TABLE.tss = TssEntry::new(
             (core::mem::size_of::<TSS>() - 1) as u64,
             &raw const TSS_TABLE as u64,
