@@ -49,6 +49,27 @@ pub fn read_msr(msr: u32) -> u64 {
     ((hi as u64) << 32) | lo as u64
 }
 
+pub fn enter_usermode(pml4: u64, entry: u64, rsp: u64) -> ! {
+    unsafe {
+        core::arch::asm!(
+            "mov cr3, {cr3}",
+            "push {ss}",
+            "push {rsp}",
+            "push {rflags}",
+            "push {cs}",
+            "push {rip}",
+            "iretq",
+            cr3 = in(reg) pml4,
+            ss = in(reg) 0x1Bu64,
+            rsp = in(reg) rsp,
+            rflags = in(reg) 0x202u64,
+            cs = in(reg) 0x23u64,
+            rip = in(reg) entry,
+            options(noreturn)
+        );
+    }
+}
+
 pub fn init() {
     gdt::init();
     idt::init();

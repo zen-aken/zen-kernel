@@ -6,6 +6,7 @@ mod arch;
 mod debug;
 mod drivers;
 mod memory;
+mod proc;
 mod userspace;
 
 extern crate alloc;
@@ -47,7 +48,7 @@ extern "C" fn kernel() -> ! {
 
     cpu::init();
     memory::init();
-    userspace::run_user();
+    userspace::init();
 
     loop {
         unsafe {
@@ -59,6 +60,7 @@ extern "C" fn kernel() -> ! {
 #[panic_handler]
 pub fn panic(info: &PanicInfo) -> ! {
     println!("{}", info.message());
+    println!("{}", info);
     loop {
         unsafe { asm!("cli; hlt") }
     }
