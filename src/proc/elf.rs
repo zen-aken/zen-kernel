@@ -1,8 +1,8 @@
 use core::ptr::write_bytes;
 
 use crate::{
+    boot::get_hhdm,
     memory::{
-        MEMORY,
         pmm::phys_alloc,
         vmm::page_table::{NX, PRESENT, USER, WRITABLE, map},
     },
@@ -52,6 +52,8 @@ fn check_header(bytes: &[u8]) -> bool {
 }
 
 pub fn load_elf(bytes: &[u8]) -> Option<usize> {
+    let hhdm = get_hhdm();
+
     if bytes.len() < 64 || !check_header(bytes) {
         return None;
     }
@@ -114,21 +116,17 @@ pub fn load_elf(bytes: &[u8]) -> Option<usize> {
 
             let start = e * 4096;
             unsafe {
-                write_bytes((page + MEMORY.hhdm) as *mut u8, 0, 4096);
+                write_bytes((page + hhdm) as *mut u8, 0, 4096);
 
                 if start < program_file_size {
                     let n = core::cmp::min(4096, program_file_size - start);
                     let src = &bytes[program_offset + start..program_offset + start + n];
-                    core::ptr::copy_nonoverlapping(
-                        src.as_ptr(),
-                        (page + MEMORY.hhdm) as *mut u8,
-                        n,
-                    );
+                    core::ptr::copy_nonoverlapping(src.as_ptr(), (page + hhdm) as *mut u8, n);
                 }
 
                 map(
                     process.pml4,
-                    MEMORY.hhdm,
+                    hhdm,
                     program_virtual_address + (start as u64),
                     page,
                     flags,

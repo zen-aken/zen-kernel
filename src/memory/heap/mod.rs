@@ -3,9 +3,10 @@ mod bump;
 use core::cell::UnsafeCell;
 
 use crate::{
+    boot::get_hhdm,
     dprintln,
     memory::{
-        MEMORY,
+        KERNEL_PML4_PHYSICAL,
         pmm::phys_alloc,
         vmm::page_table::{NX, PRESENT, WRITABLE, map_range},
     },
@@ -26,19 +27,23 @@ pub fn init() {
     dprintln!("[HEAP] start address: {:#x}", HEAP_START);
     dprintln!("[HEAP] size: {}", HEAP_SIZE);
 
-    unsafe {
-        // Map heap regions
-        for off in (0..HEAP_SIZE).step_by(4096) {
-            let heap_phys = phys_alloc().unwrap();
-            map_range(
-                MEMORY.kernel_pml4,
-                MEMORY.hhdm,
-                HEAP_START + off as u64,
-                heap_phys,
-                PRESENT | WRITABLE | NX,
-                4096,
-            );
-        }
+    let hhdm = get_hhdm();
+
+    let kernel_pml4_phys = KERNEL_PML4_PHYSICAL
+        .get()
+        .expect("[PANIC] Couldn't get KERNEL_PML4_PHYSICAL in memory::heap::init()");
+
+    // Map heap regions
+    for off in (0..HEAP_SIZE).step_by(4096) {
+        let heap_phys = phys_alloc().unwrap();
+        map_range(
+            *kernel_pml4_phys,
+            hhdm,
+            HEAP_START + off as u64,
+            heap_phys,
+            PRESENT | WRITABLE | NX,
+            4096,
+        );
     }
 
     println!("[HEAP] OK");

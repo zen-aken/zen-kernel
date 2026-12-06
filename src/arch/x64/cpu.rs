@@ -18,6 +18,7 @@ pub fn read_cr2() -> u64 {
 }
 
 #[inline(always)]
+#[allow(dead_code)]
 pub fn read_cr3() -> u64 {
     let v: u64;
     unsafe {

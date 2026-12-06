@@ -1,6 +1,7 @@
 {
     "cSpell.words": [
         "ACPI",
+        "APIC",
         "BOOTX",
         "cdrom",
         "dprintln",
@@ -18,10 +19,12 @@
         "kaddr",
         "kphys",
         "kvirt",
+        "lapic",
         "lgdt",
         "lidt",
         "limine",
         "LSTAR",
+        "madt",
         "MAXPAGESIZE",
         "MEMMAP",
         "mkisofs",
@@ -30,6 +33,7 @@
         "nonoverlapping",
         "noreturn",
         "nostack",
+        "oemid",
         "outb",
         "outl",
         "outw",
@@ -42,13 +46,18 @@
         "retfq",
         "rflags",
         "rodata",
+        "RSDP",
+        "rsdt",
         "rsvd",
         "syscall",
+        "sysretq",
         "uefi",
         "usermode",
         "userspace",
         "virt",
         "wrmsr",
-        "xorriso"
+        "xorriso",
+        "XSDP",
+        "xsdt"
     ]
 }

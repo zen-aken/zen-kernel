@@ -54,3 +54,11 @@ macro_rules! dprintln {
         $crate::println!($($arg)*);
     }};
 }
+
+#[macro_export]
+macro_rules! checksum {
+    ($base:expr, $len:expr) => {{
+        let bytes = unsafe { core::slice::from_raw_parts($base as *const u8, $len as usize) };
+        bytes.iter().fold(0u8, |s, &b| s.wrapping_add(b)) == 0
+    }};
+}

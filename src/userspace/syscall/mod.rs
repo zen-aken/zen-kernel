@@ -1,6 +1,7 @@
 use crate::{
     arch::x64::cpu::{EFER, FSMAKS, LSTAR, STAR, read_msr, write_msr},
-    memory::{MEMORY, pmm::phys_alloc},
+    boot::get_hhdm,
+    memory::pmm::phys_alloc,
     println,
 };
 
@@ -8,8 +9,9 @@ static mut KERNEL_RSP: u64 = 0;
 static mut USER_RSP: u64 = 0;
 
 pub fn init() {
+    let hhdm = get_hhdm();
     unsafe {
-        let top = phys_alloc().unwrap() + MEMORY.hhdm + 4096;
+        let top = phys_alloc().unwrap() + hhdm + 4096;
         KERNEL_RSP = top;
     }
 
