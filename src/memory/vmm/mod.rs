@@ -4,14 +4,14 @@ use core::ptr::write_bytes;
 
 use crate::{
     arch::x64::cpu::load_cr3,
-    boot::{MemoryKind, get_executable_addresses, get_hhdm, get_memory_map},
+    boot::{MemoryKind, get_executable_addresses, get_memory_map},
     dprintln,
     memory::{
         KERNEL_PML4_PHYSICAL, KERNEL_PML4_VIRTUAL,
         pmm::phys_alloc,
         vmm::page_table::{NX, WRITABLE, map_range},
     },
-    println,
+    phys_to_virt, println,
 };
 unsafe extern "C" {
     static __limine_start: u8;
@@ -27,7 +27,6 @@ unsafe extern "C" {
 pub fn init() {
     println!("[VMM] initializing...");
 
-    let hhdm = get_hhdm();
     let memory_map = get_memory_map();
     let executable_addresses = get_executable_addresses();
 
@@ -40,7 +39,7 @@ pub fn init() {
         .get()
         .expect("[PANIC] Couldn't get KERNEL_PMl4_PHYSICAL in memory::vmm::mod::init()");
 
-    KERNEL_PML4_VIRTUAL.call_once(|| *kernel_pml4_physical + hhdm);
+    KERNEL_PML4_VIRTUAL.call_once(|| phys_to_virt!(**kernel_pml4_physical));
     let kernel_pml4_virtual = KERNEL_PML4_VIRTUAL
         .get()
         .expect("[PANIC] Couldn't get KERNEL_PMl4_VIRTUAL in memory::vmm::mod::init()");
@@ -48,8 +47,7 @@ pub fn init() {
     unsafe {
         write_bytes(*kernel_pml4_virtual as *mut u8, 0, 4096);
         dprintln!(
-            "[VMM] hhdm={:#x} kvirt={:#x} kphys={:#x} pml4 phys={:#x}",
-            hhdm,
+            "[VMM] kvirt={:#x} kphys={:#x} pml4 phys={:#x}",
             executable_addresses.virtual_base,
             executable_addresses.physical_base,
             kernel_pml4_physical
@@ -92,7 +90,6 @@ pub fn init() {
             );
             map_range(
                 **kernel_pml4_physical,
-                hhdm,
                 base,
                 base - executable_addresses.virtual_base + executable_addresses.physical_base,
                 flags,
@@ -112,8 +109,7 @@ pub fn init() {
             dprintln!("[VMM] HHDM map {:#x}..{:#x}", base, end);
             map_range(
                 **kernel_pml4_physical,
-                hhdm,
-                hhdm + base,
+                phys_to_virt!(base),
                 base,
                 NX | WRITABLE,
                 (end - base) as usize,

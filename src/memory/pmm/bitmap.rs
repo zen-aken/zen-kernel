@@ -1,6 +1,6 @@
 use crate::{
-    boot::{MemoryKind, get_hhdm, get_memory_map},
-    dprintln,
+    boot::{MemoryKind, get_memory_map},
+    dprintln, phys_to_virt,
 };
 
 const FRAME_SIZE: usize = 4096; // 4Kib
@@ -90,7 +90,6 @@ pub fn dealloc_frame(addr: u64) {
 
 pub fn init() {
     let memory_map = get_memory_map();
-    let hhdm = get_hhdm();
 
     // Print usable memory spaces & Get highest usable memory address
     let mut highest_end: u64 = 0;
@@ -126,10 +125,10 @@ pub fn init() {
             continue;
         }
 
-        MEMORY_BITMAP.call_once(|| entry.base + hhdm);
+        MEMORY_BITMAP.call_once(|| phys_to_virt!(entry.base));
 
         unsafe {
-            core::ptr::write_bytes((entry.base + hhdm) as *mut u64, 0xFF, bitmap_len * 8);
+            core::ptr::write_bytes(phys_to_virt!(entry.base) as *mut u64, 0xFF, bitmap_len * 8);
         }
         bitmap_phys = entry.base;
         break;
@@ -137,7 +136,7 @@ pub fn init() {
 
     dprintln!(
         "[PMM] Bitmap address: {:#x}",
-        *MEMORY_BITMAP.get().expect("") as u64
+        *MEMORY_BITMAP.get().expect("..") as u64
     );
 
     // Deallocate usable memory spaces

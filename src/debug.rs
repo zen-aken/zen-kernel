@@ -62,3 +62,17 @@ macro_rules! checksum {
         bytes.iter().fold(0u8, |s, &b| s.wrapping_add(b)) == 0
     }};
 }
+
+#[macro_export]
+macro_rules! phys_to_virt {
+    ($phys:expr) => {
+        (($phys as u64) + $crate::boot::get_hhdm()) as u64
+    };
+}
+
+#[macro_export]
+macro_rules! virt_to_phys {
+    ($virt:expr) => {
+        (($phys as u64) - $crate::boot::get_hhdm()) as u64
+    };
+}

@@ -7,12 +7,12 @@ use alloc::vec::Vec;
 use spin::Mutex;
 
 use crate::{
-    boot::get_hhdm,
     memory::{
         KERNEL_PML4_VIRTUAL,
         pmm::phys_alloc,
         vmm::page_table::{NX, USER, WRITABLE, map},
     },
+    phys_to_virt,
 };
 
 const USER_SPACE_TOP: u64 = 0x7FFF_FFFF_E000;
@@ -40,8 +40,6 @@ pub struct Process {
 
 impl Process {
     pub fn new(program_entry_address: u64) -> Process {
-        let hhdm = get_hhdm();
-
         let kernel_pml4_virtual = KERNEL_PML4_VIRTUAL
             .get()
             .expect("[PANIC] Couldn't get KERNEL_PML4_VIRTUAL in proc::process::Process::new()");
@@ -51,7 +49,7 @@ impl Process {
 
         // Page Table
         let new_pml4_frame = phys_alloc().unwrap();
-        let new_pml4 = (new_pml4_frame + hhdm) as *mut u64;
+        let new_pml4 = phys_to_virt!(new_pml4_frame) as *mut u64;
         let kernel_pml4 = *kernel_pml4_virtual as *mut u64;
 
         unsafe {
@@ -67,12 +65,11 @@ impl Process {
             unsafe {
                 map(
                     new_pml4_frame,
-                    hhdm,
                     USER_SPACE_TOP - (i * 4096) as u64,
                     page,
                     USER | WRITABLE | NX,
                 );
-                write_bytes((page + hhdm) as *mut u64, 0, 512);
+                write_bytes(phys_to_virt!(page) as *mut u64, 0, 512);
             }
         }
 
