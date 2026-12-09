@@ -1,7 +1,8 @@
 use crate::{
-    arch::x64::cpu::{EFER, FSMAKS, LSTAR, STAR, read_msr, write_msr},
+    arch::x64::cpu::{IA32_EFER, IA32_LSTAR, IA32_SFMASK, IA32_STAR, read_msr, write_msr},
     memory::pmm::phys_alloc,
     phys_to_virt, println,
+    timer::TICK_COUNT,
 };
 
 static mut KERNEL_RSP: u64 = 0;
@@ -14,13 +15,13 @@ pub fn init() {
     }
 
     // turn on syscall extension
-    write_msr(EFER, read_msr(EFER) | 1);
+    write_msr(IA32_EFER, read_msr(IA32_EFER) | 1);
     // Write kernel code and segment address to STAR to switch segments on syscall
-    write_msr(STAR, (0x10u64 << 48) | (0x08u64 << 32));
+    write_msr(IA32_STAR, (0x10u64 << 48) | (0x08u64 << 32));
     // Write syscall handler address to LSTAR
-    write_msr(LSTAR, syscall_entry as *const () as u64);
+    write_msr(IA32_LSTAR, syscall_entry as *const () as u64);
     // Mask IF, TF, DF for safety
-    write_msr(FSMAKS, 0x100 | 0x200 | 0x400);
+    write_msr(IA32_SFMASK, 0x100 | 0x200 | 0x400);
 }
 
 #[unsafe(naked)]
@@ -57,7 +58,11 @@ extern "C" fn syscall_handler(syscall_number: u64, in1: u64, in2: u64, _in3: u64
             0
         }
         1 => loop {
-            unsafe { core::arch::asm!("hlt") }
+            unsafe { core::arch::asm!("sti; hlt") }
+            println!(
+                "tick count {}",
+                TICK_COUNT.load(core::sync::atomic::Ordering::Relaxed)
+            )
         },
         _ => u64::MAX,
     }

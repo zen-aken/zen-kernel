@@ -5,6 +5,8 @@ use crate::{memory::pmm::phys_alloc, phys_to_virt};
 pub const PRESENT: u64 = 1 << 0;
 pub const WRITABLE: u64 = 1 << 1;
 pub const USER: u64 = 1 << 2;
+pub const PWT: u64 = 1 << 3;
+pub const PCD: u64 = 1 << 4;
 pub const NX: u64 = 1 << 63;
 const MASK: u64 = 0x000F_FFFF_FFFF_F000;
 

@@ -1,5 +1,5 @@
 use crate::{
-    arch::x64::isr::{double_fault, page_fault},
+    arch::x64::isr::{double_fault, page_fault, spurious_handler, timer_handler},
     dprintln, println,
 };
 use core::arch::asm;
@@ -79,6 +79,18 @@ pub fn init() {
             0,
             KERNEL_INTERRUPT,
         );
+        IDT[32] = IDTEntry::new(
+            timer_handler as *const () as usize as u64,
+            KERNEL_CODE_SEGMENT,
+            0,
+            KERNEL_INTERRUPT,
+        );
+        IDT[255] = IDTEntry::new(
+            spurious_handler as *const () as usize as u64,
+            KERNEL_CODE_SEGMENT,
+            0,
+            KERNEL_INTERRUPT,
+        )
     }
     dprintln!("[IDT] Loading IDTR");
     load_idt();

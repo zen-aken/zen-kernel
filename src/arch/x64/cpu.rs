@@ -1,12 +1,19 @@
+#![allow(dead_code)]
+
 use core::arch::asm;
 
-use crate::arch::x64::{gdt, idt, tss};
+use crate::arch::x64::{gdt, idt, pic, tss};
 
 // MSR
-pub const EFER: u32 = 0xC000_0080;
-pub const STAR: u32 = 0xC000_0081;
-pub const LSTAR: u32 = 0xC000_0082;
-pub const FSMAKS: u32 = 0xC000_0084;
+pub const IA32_APIC_BASE: u32 = 0x1B;
+pub const IA32_XAPIC_DISABLE_STATUS: u32 = 0xBD;
+pub const IA32_SYSENTER_CS: u32 = 0x174;
+pub const IA32_SYSENTER_ESP: u32 = 0x175;
+pub const IA32_SYSENTER_EIP: u32 = 0x176;
+pub const IA32_EFER: u32 = 0xC000_0080;
+pub const IA32_STAR: u32 = 0xC000_0081;
+pub const IA32_LSTAR: u32 = 0xC000_0082;
+pub const IA32_SFMASK: u32 = 0xC000_0084;
 
 #[inline(always)]
 pub fn read_cr2() -> u64 {
@@ -75,4 +82,5 @@ pub fn init() {
     gdt::init();
     idt::init();
     tss::init();
+    pic::init();
 }

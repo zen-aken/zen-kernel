@@ -1,4 +1,11 @@
-use crate::{arch::x64::cpu::read_cr2, boot::get_hhdm, println};
+use core::sync::atomic::Ordering;
+
+use crate::{
+    arch::x64::{cpu::read_cr2, lapic::end_of_interrupt},
+    boot::get_hhdm,
+    println,
+    timer::TICK_COUNT,
+};
 
 #[repr(C)]
 pub struct InterruptStackFrame {
@@ -78,3 +85,10 @@ pub extern "x86-interrupt" fn double_fault(stack_frame: InterruptStackFrame, err
         }
     }
 }
+
+pub extern "x86-interrupt" fn timer_handler(_: InterruptStackFrame) {
+    TICK_COUNT.fetch_add(1, Ordering::Release);
+    end_of_interrupt();
+}
+
+pub extern "x86-interrupt" fn spurious_handler(_: InterruptStackFrame) {}

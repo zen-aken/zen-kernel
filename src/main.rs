@@ -9,6 +9,7 @@ mod debug;
 mod drivers;
 mod memory;
 mod proc;
+mod timer;
 mod userspace;
 
 extern crate alloc;
@@ -20,6 +21,7 @@ use core::{arch::asm, panic::PanicInfo};
 extern "C" fn kernel() -> ! {
     cpu::init();
     memory::init();
+    timer::init();
     userspace::init();
 
     loop {
