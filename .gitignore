@@ -1,7 +1,6 @@
 /target
 /iso
 zen.iso
-test.S
 test.o
 test.elf
 test.bin
